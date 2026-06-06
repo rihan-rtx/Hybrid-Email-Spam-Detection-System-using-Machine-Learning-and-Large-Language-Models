@@ -1,0 +1,26 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prediction Result</title>
+</head>
+<body>
+
+    <h1>Prediction Result</h1>
+
+    <h2>{{ result }}</h2>
+
+    <p>Spam Probability: {{ probability }}%</p>
+
+    <h3>Reasons:</h3>
+
+    <ul>
+    {% for reason in reasons %}
+        <li>{{ reason }}</li>
+    {% endfor %}
+    </ul>
+
+    <a href="/">Try Another Email</a>
+
+</body>
+</html>

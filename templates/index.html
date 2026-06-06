@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid Email Spam Detector — ML + LLM</title>
+    <!-- Favicon / Styling links -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Dashboard Header -->
+        <header>
+            <div class="brand-section">
+                <h1>🛡️ SentinelSpam <span>ML + LLM Hybrid</span></h1>
+                <p>Advanced Academic spam & phishing classification system using Naive Bayes, TF-IDF, and Large Language
+                    Models.</p>
+            </div>
+
+            <button class="settings-btn" id="toggle-settings-btn">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.43l-1.003.828c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.43l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.991l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.28z">
+                    </path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+                API Settings
+            </button>
+        </header>
+
+        <!-- API Settings Drawer (API Key Config) -->
+        <div class="settings-panel" id="settings-panel">
+            <h3>⚙️ OpenAI Configuration</h3>
+            <div class="settings-group">
+                <label for="openai-api-key">Custom OpenAI API Key (Saved locally in your browser)</label>
+                <input type="password" id="openai-api-key" placeholder="sk-proj-..." value="">
+                <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.5rem;">
+                    If provided, the app will perform deep verification using GPT-4o-mini. If left blank, it will
+                    seamlessly fall back to our advanced local simulated NLP LLM engine, meaning the app remains 100%
+                    functional out of the box!
+                </p>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs-navigation">
+            <button class="tab-trigger active" data-tab="tab-classifier">🔍 Hybrid Classifier</button>
+            <button class="tab-trigger" data-tab="tab-insights" id="btn-tab-insights">📊 Model Insights &
+                Retraining</button>
+            <button class="tab-trigger" data-tab="tab-rules" id="btn-tab-rules">⚙️ Lexical Rules</button>
+            <button class="tab-trigger" data-tab="tab-tech">ℹ️ Architecture Info</button>
+        </div>
+
+        <!-- Tab 1: Spam Classifier Dashboard -->
+        <div class="tab-content active" id="tab-classifier">
+            <div class="dashboard-grid">
+
+                <!-- Left Panel: Input & Controls -->
+                <div class="panel-card">
+                    <h2>✉️ Email Input Analysis</h2>
+
+                    <!-- Presets Selection -->
+                    <div class="presets-container">
+                        <button class="preset-btn spam-preset" data-preset="gift-card">🎁 Preset: Gift Card
+                            Spam</button>
+                        <button class="preset-btn spam-preset" data-preset="bank-phish">⚠️ Preset: Bank Verification
+                            Phish</button>
+                        <button class="preset-btn ham-preset" data-preset="lunch-meeting">💬 Preset: Lunch Meetup
+                            Ham</button>
+                        <button class="preset-btn ham-preset" data-preset="weekly-report">📊 Preset: Project Report
+                            Ham</button>
+                    </div>
+
+                    <!-- Input area -->
+                    <div class="form-group">
+                        <label for="email-textarea">
+                            <span>Paste Email Text Content</span>
+                            <span class="char-counter" id="char-counter">0 chars</span>
+                        </label>
+                        <textarea class="email-input" id="email-textarea"
+                            placeholder="Enter or paste full email text contents here..."></textarea>
+                    </div>
+
+                    <!-- LLM verification toggle -->
+                    <div class="toggle-group">
+                        <div class="toggle-info">
+                            <h4>🤖 Deep LLM Reasoning</h4>
+                            <p>Verify context and social engineering signs using LLM analysis</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="llm-toggle" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- Action Button -->
+                    <button class="action-btn" id="analyze-btn">
+                        <span class="spinner" id="analyze-spinner"></span>
+                        <span id="btn-text">Analyze Email Threat</span>
+                    </button>
+                </div>
+
+                <!-- Right Panel: Results -->
+                <div class="panel-card" style="justify-content: flex-start;">
+                    <h2>🔍 Detection Insights</h2>
+
+                    <!-- Empty State -->
+                    <div class="results-empty-state" id="empty-state">
+                        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z">
+                            </path>
+                        </svg>
+                        <h3>Ready for Inspection</h3>
+                        <p>Paste email content in the left panel and click "Analyze Email Threat" to see real-time
+                            hybrid detection scores.</p>
+                    </div>
+
+                    <!-- Result Panel -->
+                    <div class="result-display" id="result-display">
+                        <div class="result-header">
+                            <span class="status-badge" id="spam-badge">Spam</span>
+
+                            <!-- Gauge -->
+                            <div class="gauge-wrapper">
+                                <div class="gauge-circle">
+                                    <svg class="gauge-svg" width="100" height="100">
+                                        <circle class="gauge-bg" cx="50" cy="50" r="45"></circle>
+                                        <circle class="gauge-fill" id="gauge-fill-circle" cx="50" cy="50" r="45">
+                                        </circle>
+                                    </svg>
+                                    <div class="gauge-value" id="gauge-percent">0%</div>
+                                </div>
+                                <span class="gauge-label">Confidence</span>
+                            </div>
+                        </div>
+
+                        <!-- Suspicious Highlight Text Block -->
+                        <div class="highlight-panel">
+                            <h4>Text Feature Analysis</h4>
+                            <div class="email-text-render" id="highlight-text-render"></div>
+                        </div>
+
+                        <!-- Reasons -->
+                        <div class="reasons-list">
+                            <h4>Statistical Indicators</h4>
+                            <ul id="reasons-ul">
+                                <!-- Populated dynamically -->
+                            </ul>
+                        </div>
+
+                        <!-- LLM Analysis Box -->
+                        <div class="llm-results-box" id="llm-results-box">
+                            <div class="llm-header-badge">
+                                <h3>🧠 LLM Cognitive Verification</h3>
+                                <span class="llm-tag" id="llm-mode-tag">Simulated NLP</span>
+                            </div>
+
+                            <div class="llm-body" id="llm-analysis-body">
+                                <div
+                                    style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; color: var(--text-dim);">
+                                    <span class="spinner" style="display: inline-block;"></span>
+                                    <span>Processing deep cognitive indicators...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Tab 2: Model Insights & Training Panel -->
+        <div class="tab-content" id="tab-insights">
+            <div class="panel-card">
+                <h2>📊 Machine Learning Model Insights & Dynamic Training</h2>
+
+                <div class="insights-grid">
+
+                    <!-- Stats & Dataset Explorer -->
+                    <div>
+                        <h3>📈 Model Parameters</h3>
+                        <div class="stats-card-group">
+                            <div class="stat-box">
+                                <div class="stat-val" id="stat-model-type">Naive Bayes</div>
+                                <div class="stat-label">Classifier Type</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-val" id="stat-dataset-size">24</div>
+                                <div class="stat-label">Dataset Records</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-val" id="stat-accuracy" style="color: var(--success);">50.0%</div>
+                                <div class="stat-label">Split Validation Accuracy</div>
+                            </div>
+                        </div>
+
+                        <h3>📂 Dataset Explorer (Active Training Corpus)</h3>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">Showing current
+                            email samples stored in data/spam_sample.csv. These samples are vectorized via TF-IDF to
+                            build the Naive Bayes probability table.</p>
+
+                        <div class="table-wrapper">
+                            <table class="dataset-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 70%;">Email Content Snippet</th>
+                                        <th style="width: 30%; text-align: center;">Label</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dataset-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Retraining Form -->
+                    <div
+                        style="background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: 14px; padding: 1.5rem; height: fit-content;">
+                        <h3
+                            style="border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">
+                            ✍️ Feed Spam Engine</h3>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+                            Add a custom email sample to the local training corpus. Retraining runs in real time,
+                            recreating the TF-IDF vocabulary matrix and re-fitting the Naive Bayes parameters.
+                        </p>
+
+                        <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.25rem;">
+                            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+                                <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Sample
+                                    Text</label>
+                                <textarea id="new-sample-text"
+                                    placeholder="e.g. URGENT: Buy crypto now, 100% returns guaranteed!"
+                                    style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 0.75rem; font-size: 0.85rem; resize: none; min-height: 100px; font-family: inherit;"></textarea>
+                            </div>
+
+                            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+                                <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Email
+                                    Classification</label>
+                                <div style="display: flex; gap: 1rem;">
+                                    <label
+                                        style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; cursor: pointer;">
+                                        <input type="radio" name="sample-label" value="1" checked
+                                            style="accent-color: var(--primary);"> 🔴 Spam
+                                    </label>
+                                    <label
+                                        style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; cursor: pointer;">
+                                        <input type="radio" name="sample-label" value="0"
+                                            style="accent-color: var(--primary);"> 🟢 Legitimate (Ham)
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button class="action-btn" id="retrain-btn"
+                            style="width: 100%; font-size: 0.9rem; padding: 0.75rem;">
+                            <span class="spinner" id="retrain-spinner"></span>
+                            Add Sample & Retrain Model
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Lexical Keyword Rules Panel -->
+        <div class="tab-content" id="tab-rules">
+            <div class="panel-card">
+                <h2>⚙️ Monitored Lexical Trigger Rules</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
+                    Lexical matching checks the raw text for exact instances of high-probability spam tokens. These
+                    triggers complement the Naive Bayes machine learning layer by providing clear reasoning flags.
+                </p>
+
+                <div class="keyword-manager-box">
+                    <div class="keyword-input-row">
+                        <input type="text" id="new-keyword-input"
+                            placeholder="Enter a new suspicious term (e.g. urgent, invoice, verifying)">
+                        <button class="action-btn" id="add-keyword-btn"
+                            style="padding: 0 1.5rem; font-size: 0.9rem; border-radius: 8px;">Add Term</button>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem;">Active Monitored
+                            Keywords (<span id="keyword-count">0</span>)</h3>
+                        <button id="reset-keywords-btn"
+                            style="background: transparent; border: none; color: var(--danger); font-size: 0.8rem; cursor: pointer; text-decoration: underline;">Reset
+                            to Default</button>
+                    </div>
+
+                    <!-- Chips Container -->
+                    <div class="keyword-chips-container" id="keyword-chips-container">
+                        <!-- Loaded dynamically -->
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-dim);">
+                        💡 *Tip: Hover and click the "×" on any keyword badge to delete it immediately. Deleted keywords
+                        will no longer be highlighted in the feature analyzer.*
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: Tech Architecture Info -->
+        <div class="tab-content" id="tab-tech">
+            <div class="panel-card">
+                <h2>ℹ️ Technical Architecture</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 2rem;">
+                    SentinelSpam utilizes a **hybrid security engineering model** that integrates fast, lightweight
+                    local machine learning heuristics with deep linguistic reasoning from generative models.
+                </p>
+
+                <div class="tech-cards-container">
+
+                    <!-- Card 1: Local ML Layer -->
+                    <div class="tech-card">
+                        <h3>📊 Naive Bayes + TF-IDF (Local Layer)</h3>
+                        <p>A fast, local lexical-frequency model built with scikit-learn. Ideal for microsecond edge
+                            parsing.</p>
+                        <ul class="tech-features-list">
+                            <li><strong>TF-IDF Vectorization:</strong> Converts email words into numeric features
+                                weighted by how descriptive they are to spam vs. ham corpuses.</li>
+                            <li><strong>Bayes' Theorem:</strong> Calculates compound probability <em>P(Spam |
+                                    Words)</em> by assuming text features are conditionally independent.</li>
+                            <li><strong>Ultra-Low Latency:</strong> Resolves predictions in under 3ms with minimal
+                                memory footprint.</li>
+                            <li><strong>Keyword Matching:</strong> Provides precise lexical highlighting for suspect
+                                tokens.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Card 2: Cognitive LLM Layer -->
+                    <div class="tech-card">
+                        <h3>🧠 Generative LLM (Cognitive Layer)</h3>
+                        <p>A rich linguistic reasoning model built via OpenAI. Designed to detect context, hidden
+                            agendas, and social engineering tricks.</p>
+                        <ul class="tech-features-list">
+                            <li><strong>Contextual Comprehension:</strong> Recognizes passive threats, urgent calls to
+                                action, and manipulation tactics that avoid classic trigger words.</li>
+                            <li><strong>Deception Analysis:</strong> Examines grammatical structure, formal
+                                inconsistencies, and potential phishing vectors.</li>
+                            <li><strong>Intelligent Recommendation:</strong> Explains *why* the message is unsafe and
+                                recommends clear precautions.</li>
+                            <li><strong>Fail-Safe Fallback:</strong> Features a high-fidelity local regex NLP heuristics
+                                engine to simulate LLM logic when offline or API limits are met.</li>
+                        </ul>
+                    </div>
+
+                </div>
+
+                <!-- Architectural Flowchart (Mermaid representation) -->
+                <div
+                    style="margin-top: 2rem; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: 12px; padding: 2rem; text-align: center;">
+                    <h3
+                        style="font-family: 'Space Grotesk', sans-serif; font-size: 1.15rem; margin-bottom: 1rem; color: #fff;">
+                        System Execution Flow</h3>
+                    <p
+                        style="font-size: 0.85rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 1.5rem auto;">
+                        When an email is analyzed, it flows concurrently through the localized mathematical feature
+                        analyzer and the deep semantic cognitive engine.
+                    </p>
+
+                    <div
+                        style="font-family: monospace; font-size: 0.8rem; background: rgba(10,15,30,0.8); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: 8px; color: #a855f7; display: inline-block; text-align: left; line-height: 1.5;">
+                        [Email Input] ──┬──> [TF-IDF Vectorizer] ──> [Naive Bayes Classifier] ──> [ML Confidence
+                        Score]<br>
+                        │<br>
+                        ├──> [Regex Term Analyzer] ────> [Suspicious Word Highlighting]<br>
+                        │<br>
+                        └──> [OpenAI API / Local simulated] ──> [Cognitive Vulnerability Report]
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JS Scripts for SPA interaction -->
+    <script>
+        // Preset Text Blocks
+        const PRESETS = {
+            'gift-card': "Congratulations! You've been selected to win a free $1000 Walmart gift card. Click here to claim your prize now.",
+            'bank-phish': "URGENT: Verify your bank account credentials immediately to avoid account suspension. Click the secure link below.",
+            'lunch-meeting': "Hey, are we still meeting for lunch at 12:30 PM tomorrow? Let me know if that location works for you.",
+            'weekly-report': "Hi team, please find attached the weekly project progress report and action items for our review meeting."
+        };
+
+        // DOM elements
+        const emailTextarea = document.getElementById('email-textarea');
+        const charCounter = document.getElementById('char-counter');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const analyzeSpinner = document.getElementById('analyze-spinner');
+        const btnText = document.getElementById('btn-text');
+        const emptyState = document.getElementById('empty-state');
+        const resultDisplay = document.getElementById('result-display');
+        const spamBadge = document.getElementById('spam-badge');
+        const gaugeFillCircle = document.getElementById('gauge-fill-circle');
+        const gaugePercent = document.getElementById('gauge-percent');
+        const highlightTextRender = document.getElementById('highlight-text-render');
+        const reasonsUl = document.getElementById('reasons-ul');
+        const llmResultsBox = document.getElementById('llm-results-box');
+        const llmAnalysisBody = document.getElementById('llm-analysis-body');
+        const llmModeTag = document.getElementById('llm-mode-tag');
+        const llmToggle = document.getElementById('llm-toggle');
+
+        // Settings elements
+        const toggleSettingsBtn = document.getElementById('toggle-settings-btn');
+        const settingsPanel = document.getElementById('settings-panel');
+        const openaiApiKeyInput = document.getElementById('openai-api-key');
+
+        // Keywords elements
+        const keywordChipsContainer = document.getElementById('keyword-chips-container');
+        const newKeywordInput = document.getElementById('new-keyword-input');
+        const addKeywordBtn = document.getElementById('add-keyword-btn');
+        const keywordCount = document.getElementById('keyword-count');
+        const resetKeywordsBtn = document.getElementById('reset-keywords-btn');
+
+        // Insights / Retrain elements
+        const datasetTableBody = document.getElementById('dataset-table-body');
+        const newSampleText = document.getElementById('new-sample-text');
+        const retrainBtn = document.getElementById('retrain-btn');
+        const retrainSpinner = document.getElementById('retrain-spinner');
+        const statDatasetSize = document.getElementById('stat-dataset-size');
+        const statAccuracy = document.getElementById('stat-accuracy');
+
+        // Local state
+        let keywordsList = [];
+
+        // Tab Switching Logic
+        document.querySelectorAll('.tab-trigger').forEach(trigger => {
+            trigger.addEventListener('click', () => {
+                // Remove active classes
+                document.querySelectorAll('.tab-trigger').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                // Add active state to clicked
+                trigger.classList.add('active');
+                const tabId = trigger.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+
+                // Load appropriate assets
+                if (tabId === 'tab-rules') {
+                    loadKeywords();
+                } else if (tabId === 'tab-insights') {
+                    loadDataset();
+                }
+            });
+        });
+
+        // Initialize local settings key
+        const savedApiKey = localStorage.getItem('openai_api_key');
+        if (savedApiKey) {
+            openaiApiKeyInput.value = savedApiKey;
+        }
+
+        openaiApiKeyInput.addEventListener('input', () => {
+            localStorage.setItem('openai_api_key', openaiApiKeyInput.value.trim());
+        });
+
+        // Toggle API settings panel
+        toggleSettingsBtn.addEventListener('click', () => {
+            settingsPanel.classList.toggle('active');
+            toggleSettingsBtn.classList.toggle('active');
+        });
+
+        // Textarea length counter
+        emailTextarea.addEventListener('input', () => {
+            const count = emailTextarea.value.length;
+            charCounter.textContent = `${count} char${count !== 1 ? 's' : ''}`;
+        });
+
+        // Presets loading
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const presetKey = btn.getAttribute('data-preset');
+                emailTextarea.value = PRESETS[presetKey];
+                // Trigger event to refresh count
+                emailTextarea.dispatchEvent(new Event('input'));
+            });
+        });
+
+        // Animate circular gauge helper
+        function updateGauge(percentage) {
+            // Circle circumference is 2 * PI * r = 2 * 3.14159 * 45 = 282.74 (let's use 283)
+            const circumference = 283;
+            const offset = circumference - (percentage / 100) * circumference;
+            gaugeFillCircle.style.strokeDashoffset = offset;
+            gaugePercent.textContent = `${percentage.toFixed(1)}%`;
+
+            // Dynamic color based on percentage
+            if (percentage >= 75) {
+                gaugeFillCircle.style.stroke = 'var(--danger)';
+            } else if (percentage >= 40) {
+                gaugeFillCircle.style.stroke = 'var(--warning)';
+            } else {
+                gaugeFillCircle.style.stroke = 'var(--success)';
+            }
+        }
+
+        // Action Trigger for Predict Threat
+        analyzeBtn.addEventListener('click', async () => {
+            const emailText = emailTextarea.value.trim();
+            if (!emailText) {
+                alert('Please enter or select some email content to analyze!');
+                return;
+            }
+
+            // Set loading state
+            analyzeBtn.disabled = true;
+            analyzeSpinner.style.display = 'inline-block';
+            btnText.textContent = 'Scanning email characteristics...';
+
+            emptyState.style.display = 'none';
+            resultDisplay.style.display = 'none';
+            llmResultsBox.style.display = 'none';
+
+            try {
+                // Call ML Predict Endpoint
+                const predictResponse = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: emailText })
+                });
+
+                const mlData = await predictResponse.json();
+
+                if (mlData.error) {
+                    alert(`ML Model Error: ${mlData.error}`);
+                    resetAnalyzeBtn();
+                    return;
+                }
+
+                // Render ML Results
+                resultDisplay.style.display = 'block';
+
+                // Badge update
+                if (mlData.result === 'Spam') {
+                    spamBadge.textContent = 'SPAM DETECTED';
+                    spamBadge.className = 'status-badge spam';
+                } else {
+                    spamBadge.textContent = 'LEGITIMATE EMAIL';
+                    spamBadge.className = 'status-badge ham';
+                }
+
+                // Gauge update
+                updateGauge(mlData.probability);
+
+                // Highlighted text render
+                highlightTextRender.innerHTML = mlData.highlighted_text;
+
+                // Reasons populate
+                reasonsUl.innerHTML = '';
+                mlData.reasons.forEach(reason => {
+                    const li = document.createElement('li');
+                    li.textContent = reason;
+                    reasonsUl.appendChild(li);
+                });
+
+                // Check if LLM Verification is toggled
+                if (llmToggle.checked) {
+                    llmResultsBox.style.display = 'block';
+                    llmAnalysisBody.innerHTML = `
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; color: var(--text-dim);">
+                            <span class="spinner" style="display: inline-block;"></span>
+                            <span>Performing cognitive intent analysis...</span>
+                        </div>
+                    `;
+
+                    // Call LLM analysis endpoint
+                    const apiKey = openaiApiKeyInput.value.trim();
+                    const llmResponse = await fetch('/llm-analyze', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            email: emailText,
+                            api_key: apiKey
+                        })
+                    });
+
+                    const llmData = await llmResponse.json();
+
+                    if (llmData.error) {
+                        llmAnalysisBody.innerHTML = `<div style="color: var(--danger);">LLM Analysis failed: ${llmData.error}</div>`;
+                    } else {
+                        // Display results and tag mode
+                        if (llmData.method === 'openai_gpt_4o_mini') {
+                            llmModeTag.textContent = 'GPT-4o-Mini';
+                            llmModeTag.style.background = 'rgba(168, 85, 247, 0.25)';
+                            llmModeTag.style.color = '#e9d5ff';
+                        } else if (llmData.method === 'simulated_fallback') {
+                            llmModeTag.textContent = 'NLP Fallback';
+                            llmModeTag.style.background = 'rgba(245, 158, 11, 0.15)';
+                            llmModeTag.style.color = '#fde68a';
+                        } else {
+                            llmModeTag.textContent = 'Simulated LLM';
+                            llmModeTag.style.background = 'rgba(168, 85, 247, 0.15)';
+                            llmModeTag.style.color = '#d8b4fe';
+                        }
+                        llmAnalysisBody.innerHTML = llmData.analysis;
+                    }
+                }
+
+            } catch (err) {
+                alert(`Error processing analysis: ${err.message}`);
+            } finally {
+                resetAnalyzeBtn();
+            }
+        });
+
+        function resetAnalyzeBtn() {
+            analyzeBtn.disabled = false;
+            analyzeSpinner.style.display = 'none';
+            btnText.textContent = 'Analyze Email Threat';
+        }
+
+        // Keywords Management
+        async function loadKeywords() {
+            try {
+                const response = await fetch('/get-keywords');
+                const data = await response.json();
+                keywordsList = data.keywords;
+                renderKeywordChips();
+            } catch (err) {
+                console.error("Error loading keywords:", err);
+            }
+        }
+
+        function renderKeywordChips() {
+            keywordChipsContainer.innerHTML = '';
+            keywordCount.textContent = keywordsList.length;
+
+            keywordsList.forEach(word => {
+                const chip = document.createElement('div');
+                chip.className = 'keyword-chip';
+                chip.innerHTML = `
+                    <span>${word}</span>
+                    <button onclick="removeKeyword('${word}')">×</button>
+                `;
+                keywordChipsContainer.appendChild(chip);
+            });
+        }
+
+        async function removeKeyword(word) {
+            const index = keywordsList.indexOf(word);
+            if (index > -1) {
+                keywordsList.splice(index, 1);
+                await saveKeywordsToServer();
+            }
+        }
+
+        addKeywordBtn.addEventListener('click', async () => {
+            const word = newKeywordInput.value.trim().toLowerCase();
+            if (!word) return;
+
+            if (keywordsList.includes(word)) {
+                alert('This term is already in the trigger list!');
+                return;
+            }
+
+            keywordsList.push(word);
+            newKeywordInput.value = '';
+            await saveKeywordsToServer();
+        });
+
+        newKeywordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addKeywordBtn.click();
+            }
+        });
+
+        resetKeywordsBtn.addEventListener('click', async () => {
+            if (confirm('Are you sure you want to reset monitored keywords to default limits?')) {
+                const defaultKeywords = [
+                    'win', 'free', 'lottery', 'cash', 'prize', 'claim',
+                    'urgent', 'verify', 'bank', 'password', 'millions',
+                    'credit', 'viagra', 'shipping', 'delivery', 'guaranteed'
+                ];
+                keywordsList = [...defaultKeywords];
+                await saveKeywordsToServer();
+            }
+        });
+
+        async function saveKeywordsToServer() {
+            try {
+                const response = await fetch('/update-keywords', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ keywords: keywordsList })
+                });
+                const data = await response.json();
+                renderKeywordChips();
+            } catch (err) {
+                alert(`Error saving keywords: ${err.message}`);
+            }
+        }
+
+        // Dataset & Retraining Management
+        async function loadDataset() {
+            try {
+                const response = await fetch('/get-dataset');
+                const data = await response.json();
+
+                // Update stats
+                statDatasetSize.textContent = data.total_records;
+
+                // Update table
+                datasetTableBody.innerHTML = '';
+
+                if (data.samples.length === 0) {
+                    datasetTableBody.innerHTML = `<tr><td colspan="2" style="text-align: center; color: var(--text-dim);">No training samples found in dataset.</td></tr>`;
+                    return;
+                }
+
+                // Render in reverse to show the latest added samples first!
+                const reversedSamples = [...data.samples].reverse();
+                reversedSamples.forEach(sample => {
+                    const tr = document.createElement('tr');
+
+                    const labelBadge = sample.label === 1
+                        ? '<span class="badge-pill spam">🔴 Spam</span>'
+                        : '<span class="badge-pill ham">🟢 Ham</span>';
+
+                    tr.innerHTML = `
+                        <td class="sample-text-cell" title="${sample.text}">${sample.text}</td>
+                        <td style="text-align: center;">${labelBadge}</td>
+                    `;
+                    datasetTableBody.appendChild(tr);
+                });
+
+            } catch (err) {
+                console.error("Error loading dataset:", err);
+            }
+        }
+
+        // Add training sample & Retrain model
+        retrainBtn.addEventListener('click', async () => {
+            const text = newSampleText.value.trim();
+            if (!text) {
+                alert('Please enter some training sample email content!');
+                return;
+            }
+
+            const labelRadio = document.querySelector('input[name="sample-label"]:checked');
+            const label = parseInt(labelRadio.value);
+
+            retrainBtn.disabled = true;
+            retrainSpinner.style.display = 'inline-block';
+            retrainBtn.textContent = 'Retraining Naive Bayes Model...';
+
+            try {
+                const response = await fetch('/add-sample', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, label })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    alert(`Training Error: ${data.error}`);
+                    return;
+                }
+
+                // Clear input
+                newSampleText.value = '';
+
+                // Show success, reload dataset and metrics
+                alert(`Success! Model retrained successfully with accuracy of ${data.new_accuracy}%.`);
+
+                statAccuracy.textContent = `${data.new_accuracy}%`;
+                loadDataset();
+
+            } catch (err) {
+                alert(`Error during retraining: ${err.message}`);
+            } finally {
+                retrainBtn.disabled = false;
+                retrainSpinner.style.display = 'none';
+                retrainBtn.textContent = 'Add Sample & Retrain Model';
+            }
+        });
+
+    </script>
+</body>
+
+</html>
